@@ -2,6 +2,14 @@
 
 Denne filen er en kravspesifikasjon og instruks til en AI-kodeassistent (vibekoding). Bygg appen steg for steg etter rekkefølgen under, og stopp for å teste etter hvert steg.
 
+## Prototype
+
+Åpne `index.html` i en nettleser for å prøve den norske, mobiltilpassede demoen. Bytt mellom deltaker og arrangør med rolleknappen. Deltakeren kan prøve påmelding, start, simulert skanning, avslutning og support; arrangøren kan følge resultater, håndtere support, sette poster ute av drift og pause eller avslutte løpet. «Nullstill demo» i arrangøroversikten gjenoppretter eksempeldataene.
+
+Nye deltakere får en introduksjon, registrerer e-post og valgfritt navn, og leser reglene før de starter. Eksisterende demodeltakere beholder fremgangen sin; bruk «Prøv påmelding på nytt» eller «Nullstill demo» for å se introduksjonen igjen.
+
+Dette er kun en klientsideprototype, ikke den ferdige appen beskrevet nedenfor. Data lagres i nettleserens `localStorage` og deles ikke mellom enheter eller nettlesere. QR-skanning og -utskrift, innlogging, server, database, sikker identifisering og jukseforebygging er ikke implementert. Ikke bruk ekte personopplysninger i demoen.
+
 ## 1. Formål
 
 En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i skole, kjøpesenter, idrettshall eller kontorbygg).
