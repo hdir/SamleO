@@ -6,7 +6,7 @@ Denne filen er en kravspesifikasjon og instruks til en AI-kodeassistent (vibekod
 
 En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i skole, kjøpesenter, idrettshall eller kontorbygg).
 
-- Arrangøren velger antall poster når en kampanje opprettes. Postene henges opp på ulike steder i bygget.
+- Arrangøren oppretter ** antall poster** som henges opp på ulike steder i bygget.
 - Hver post har en **QR-kode** som arrangøren kan generere og **skrive ut**.
 - Deltakere registrerer e-postadresse, men trenger ikke konto, brukernavn eller passord. `browserId` identifiserer dem under konkurransen.
 - Etter at deltakeren har **startet løpet (initiering)**, skanner de QR-kodene med mobilen, og **poeng samles og lagres** i en **mobiltilpasset visning**.
@@ -15,8 +15,8 @@ En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i s
 
 | Rolle | Beskrivelse |
 |---|---|
-| Deltaker | Registrerer e-postadresse og identifiseres med `browserId` under konkurransen. Starter løpet, skanner poster og ser poeng. Ingen brukernavn eller passord. |
-| Arrangør (admin) | Logger inn med brukernavn og passord. E-postadresse kan brukes til tilbakestilling av passord. Administrerer poster, skriver ut QR-koder og ser resultatliste. |
+| Deltaker | Melder seg på med e-post, starter løpet, skanner poster, ser poeng. Ingen passord. |
+| Arrangør (admin) | Administrerer poster, skriver ut QR-koder, ser resultatliste. |
 
 ## 3. Funksjonelle krav
 
@@ -161,10 +161,9 @@ Målet er å gjøre juks vanskelig og synlig, ikke umulig. Innendørs uten GPS k
 - **Språk i grensesnittet:** norsk bokmål.
 - **Enkelhet:** få avhengigheter, enkel å kjøre lokalt og å deploye.
 - **Sikkerhet:**
-  - Hemmelige koder og `browserId` genereres med kryptografisk tilfeldighet.
-  - Admin beskyttes med brukernavn, passord (`ADMIN_USERNAME` og `ADMIN_PASSWORD` i `.env`) og sesjonscookie. Admin-e-post (`ADMIN_EMAIL`) brukes kun til tilbakestilling av admin-passord.
-  - Rate limiting på identifisering og skanning.
-  - Samle inn minst mulig persondata. Be om e-postadresse ved registrering og bruk tilfeldig `browserId` til identifisering under konkurransen. Vis kort personvernmelding på startsiden.
+  - Hemmelige koder og tokens genereres med kryptografisk tilfeldighet.
+  - Rate limiting på påmelding og skanning.
+  - Ingen persondata utover navn og e-post. Vis kort personvernmelding på startsiden.
 - **Tilgjengelighet:** semantisk HTML, tilstrekkelig kontrast, fungerer uten at brukeren må lage konto.
 - **Ytelse:** skal håndtere minst 200 samtidige deltakere.
 
@@ -320,7 +319,7 @@ SMTP-innstillinger i `.env` brukes kun til å sende lenke for tilbakestilling av
 
 ## 9. Byggerekkefølge (til AI-assistenten)
 
-1. **Prosjektoppsett:** mappestruktur, avhengigheter, `.env.example` og databaseoppsett. Opprett valgt antall poster når admin oppretter en kampanje.
+1. **Prosjektoppsett:** mappestruktur, avhengigheter, `.env.example`, databaseoppsett og seeding av antall poster.
 2. **Admin:** innlogging, redigering av poster.
 3. **QR-generering og utskrift:** enkeltvis visning, `/admin/print` med A4-layout, valgfri PDF.
 4. **Deltakerregistrering:** krev e-postadresse uten e-postbekreftelse; opprett og lagre `browserId` sikkert for identifisering under konkurransen. Ikke krev brukernavn eller passord.
