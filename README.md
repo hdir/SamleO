@@ -8,14 +8,14 @@ En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i s
 
 - Arrangøren velger antall poster når en kampanje opprettes. Postene henges opp på ulike steder i bygget.
 - Hver post har en **QR-kode** som arrangøren kan generere og **skrive ut**.
-- Deltakere trenger ikke konto, brukernavn, passord eller e-postadresse. De identifiseres med en unik `browserId`.
+- Deltakere registrerer e-postadresse, men trenger ikke konto, brukernavn eller passord. `browserId` identifiserer dem under konkurransen.
 - Etter at deltakeren har **startet løpet (initiering)**, skanner de QR-kodene med mobilen, og **poeng samles og lagres** i en **mobiltilpasset visning**.
 
 ## 2. Brukere og roller
 
 | Rolle | Beskrivelse |
 |---|---|
-| Deltaker | Identifiseres med `browserId`, starter løpet, skanner poster og ser poeng. Ingen brukernavn, passord eller e-post. |
+| Deltaker | Registrerer e-postadresse og identifiseres med `browserId` under konkurransen. Starter løpet, skanner poster og ser poeng. Ingen brukernavn eller passord. |
 | Arrangør (admin) | Logger inn med brukernavn og passord. E-postadresse kan brukes til tilbakestilling av passord. Administrerer poster, skriver ut QR-koder og ser resultatliste. |
 
 ## 3. Funksjonelle krav
@@ -33,8 +33,9 @@ En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i s
 - QR-koder genereres på serveren som SVG eller PNG (f.eks. med biblioteket `qrcode`).
 
 ### 3.2 Identifisering av deltaker
-- Startside (`/`) identifiserer deltakeren med en unik, tilfeldig `browserId`, opprettet første gang siden åpnes og satt av serveren i en vedvarende cookie med `HttpOnly`, `Secure` og `SameSite`-beskyttelse. Navn og lagnavn kan være valgfrie.
-- Opprett eller hent deltakerposten basert på `browserId` og aktiv kampanje. Deltakeren skal ikke måtte opprette brukernavn/passord, oppgi e-postadresse eller bekrefte identiteten via e-post.
+- Startside (`/`) har et registreringsskjema med obligatorisk e-postadresse og valgfritt navn/lagnavn. Valider e-postadressen syntaktisk, men ikke krev at den bekreftes.
+- Opprett deltakerposten for aktiv kampanje med e-postadressen og en unik, tilfeldig `browserId`. `browserId` opprettes av serveren første gang siden åpnes og settes i en vedvarende cookie med `HttpOnly`, `Secure` og `SameSite`-beskyttelse. Bruk `browserId` for å identifisere deltakeren gjennom konkurransen.
+- E-postadresse skal være unik per kampanje. Deltakeren trenger ikke brukernavn eller passord og skal ikke måtte bekrefte e-postadressen.
 - Vanlige brukere skal ikke motta e-post fra appen. Dette gjelder blant annet påmelding, startlenke, resultat, support og telefonbytte.
 - Hvis nettleserdata slettes eller deltakeren bytter nettleser/enhet, kan identiteten ikke automatisk gjenopprettes; vis dette tydelig på hjelpesiden.
 
@@ -78,7 +79,7 @@ Et arrangement kalles en **kampanje** (f.eks. «Julipostløp 2026»). Alle poste
 | Status | Betydning | Hva er mulig |
 |---|---|---|
 | `utkast` | Opprettet, ikke åpnet | Admin redigerer poster og skriver ut QR-koder. Påmelding og skanning er stengt. |
-| `pamelding` | Påmelding åpen | Deltakere kan åpne appen og identifiseres med `browserId`. Poeng kan ikke registreres ennå. |
+| `pamelding` | Påmelding åpen | Deltakere kan registrere seg med e-postadresse. Poeng kan ikke registreres ennå. |
 | `aktiv` | Løpet pågår | Deltakere kan starte og skanne poster. Påmelding er åpen eller stengt etter innstilling. |
 | `avsluttet` | Løpet er over | Ingen nye skanninger eller starter. Resultater er låst og kan eksporteres. |
 | `arkivert` | Skjult fra aktive lister | Kun lesing og eksport for admin. |
@@ -163,7 +164,7 @@ Målet er å gjøre juks vanskelig og synlig, ikke umulig. Innendørs uten GPS k
   - Hemmelige koder og `browserId` genereres med kryptografisk tilfeldighet.
   - Admin beskyttes med brukernavn, passord (`ADMIN_USERNAME` og `ADMIN_PASSWORD` i `.env`) og sesjonscookie. Admin-e-post (`ADMIN_EMAIL`) brukes kun til tilbakestilling av admin-passord.
   - Rate limiting på identifisering og skanning.
-  - Samle inn minst mulig persondata. Deltakeridentifikasjon bygger på tilfeldig `browserId`; ikke be deltakere om e-postadresse. Vis kort personvernmelding på startsiden.
+  - Samle inn minst mulig persondata. Be om e-postadresse ved registrering og bruk tilfeldig `browserId` til identifisering under konkurransen. Vis kort personvernmelding på startsiden.
 - **Tilgjengelighet:** semantisk HTML, tilstrekkelig kontrast, fungerer uten at brukeren må lage konto.
 - **Ytelse:** skal håndtere minst 200 samtidige deltakere.
 
@@ -218,6 +219,7 @@ participants
   campaign_id   INTEGER FK
   browser_id    TEXT
   name          TEXT
+  email         TEXT NOT NULL
   device_id     TEXT NULL
   ua_hash       TEXT NULL
   started_at    DATETIME NULL
@@ -225,6 +227,7 @@ participants
   status        TEXT DEFAULT 'ok'   -- ok | flagget | diskvalifisert
   created_at    DATETIME
   UNIQUE(campaign_id, browser_id)
+  UNIQUE(campaign_id, email)
 
 admin_users
   id            INTEGER PK
@@ -269,8 +272,8 @@ admin_log
 
 | Metode | Rute | Beskrivelse |
 |---|---|---|
-| GET | `/` | Velkomstside og identifisering med `browserId` |
-| POST | `/identifiser` | Opprett/hent deltaker for aktiv kampanje |
+| GET | `/` | Registreringsside med obligatorisk e-postadresse |
+| POST | `/pamelding` | Opprett deltaker med e-postadresse og `browserId` |
 | POST | `/start` | Registrer start for identifisert deltaker |
 | GET | `/p/:postId?k=...` | Registrer poeng for post |
 | GET | `/min-side` | Mobilvisning med poeng og poster |
@@ -320,7 +323,7 @@ SMTP-innstillinger i `.env` brukes kun til å sende lenke for tilbakestilling av
 1. **Prosjektoppsett:** mappestruktur, avhengigheter, `.env.example` og databaseoppsett. Opprett valgt antall poster når admin oppretter en kampanje.
 2. **Admin:** innlogging, redigering av poster.
 3. **QR-generering og utskrift:** enkeltvis visning, `/admin/print` med A4-layout, valgfri PDF.
-4. **Deltakeridentifisering:** opprett og lagre `browserId` sikkert, og hent/opprett deltaker uten brukernavn, passord eller e-post.
+4. **Deltakerregistrering:** krev e-postadresse uten e-postbekreftelse; opprett og lagre `browserId` sikkert for identifisering under konkurransen. Ikke krev brukernavn eller passord.
 5. **Initiering:** startside, starttidspunkt, cookie.
 6. **Skanning:** `/p/:postId`, validering, poeng, dobbeltskanning.
 7. **Mobilvisning:** `/min-side` med poeng, fremdrift og postliste.
@@ -336,7 +339,8 @@ Etter hvert steg: forklar kort hva som er laget, og hvordan det testes.
 
 - [ ] Admin velger antall poster når kampanjen opprettes; dette antallet opprettes og kan redigeres.
 - [ ] Alle QR-koder for kampanjens valgte antall poster kan vises og **skrives ut** på A4, og skanning åpner riktig post.
-- [ ] Deltaker identifiseres med `browserId` uten å opprette brukernavn/passord eller oppgi e-post.
+- [ ] Deltaker må registrere e-postadresse, men trenger ikke bekrefte den eller opprette brukernavn/passord.
+- [ ] `browserId` brukes til å identifisere deltakeren under konkurransen.
 - [ ] Ingen e-post sendes til vanlige deltakere.
 - [ ] Poeng gis **ikke** før løpet er startet.
 - [ ] Hver post gir poeng bare én gang per deltaker.
