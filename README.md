@@ -6,7 +6,7 @@ Denne filen er en kravspesifikasjon og instruks til en AI-kodeassistent (vibekod
 
 En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i skole, kjøpesenter, idrettshall eller kontorbygg).
 
-- Arrangøren oppretter **20 poster** som henges opp på ulike steder i bygget.
+- Arrangøren oppretter ** antall poster** som henges opp på ulike steder i bygget.
 - Hver post har en **QR-kode** som arrangøren kan generere og **skrive ut**.
 - Deltakere **melder seg på med e-post**.
 - Etter at deltakeren har **startet løpet (initiering)**, skanner de QR-kodene med mobilen, og **poeng samles og lagres** i en **mobiltilpasset visning**.
@@ -16,12 +16,12 @@ En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i s
 | Rolle | Beskrivelse |
 |---|---|
 | Deltaker | Melder seg på med e-post, starter løpet, skanner poster, ser poeng. Ingen passord. |
-| Arrangør (admin) | Logger inn med passord (fra miljøvariabel). Administrerer poster, skriver ut QR-koder, ser resultatliste. |
+| Arrangør (admin) | Administrerer poster, skriver ut QR-koder, ser resultatliste. |
 
 ## 3. Funksjonelle krav
 
 ### 3.1 Poster og QR-koder (admin)
-- Hver kampanje (se 3.7) skal ha **nøyaktig 20 poster** (opprettes automatisk når kampanjen opprettes, nummerert 1–20).
+- Hver kampanje (se 3.7) skal ha **et angitt antall poster** (opprettes automatisk når kampanjen opprettes, nummerert 1 til antall poster).
 - Hver post har: nummer, navn/tittel, beskrivelse av hvor den henger (f.eks. «ved heisen i 2. etasje»), poengverdi (standard 10, kan endres), og en **hemmelig kode** (tilfeldig, minst 16 tegn).
 - QR-koden inneholder en URL på formen `https://<domene>/p/<postId>?k=<hemmeligKode>`.
 - Admin kan:
@@ -63,7 +63,7 @@ En enkel webapp for å arrangere **postplukkorientering innendørs** (f.eks. i s
 Mobil først (design for 360–430 px bredde), store trykkflater, god kontrast.
 - Topp: navn, **totalpoeng** (stort), antall poster funnet (f.eks. «7 / 20»), og løpetid.
 - Fremdriftslinje.
-- Liste/rutenett over alle 20 poster med status (funnet ✔ / ikke funnet) og poeng per post. Ikke vis hvor ikke-funnede poster henger (med mindre admin har slått på hint).
+- Liste/rutenett over alle poster med status (funnet ✔ / ikke funnet) og poeng per post. Ikke vis hvor ikke-funnede poster henger (med mindre admin har slått på hint).
 - Knapp «Skann post» (åpner kameraet via nettleserens QR-leser, valgfritt med `getUserMedia` og et JS-bibliotek for QR-skanning).
 - Oppdateres automatisk etter skanning.
 - Knapp «Avslutt løpet».
@@ -166,7 +166,6 @@ Målet er å gjøre juks vanskelig og synlig, ikke umulig. Innendørs uten GPS k
 - **Enkelhet:** få avhengigheter, enkel å kjøre lokalt og å deploye.
 - **Sikkerhet:**
   - Hemmelige koder og tokens genereres med kryptografisk tilfeldighet.
-  - Admin beskyttet med passord (`ADMIN_PASSWORD` i `.env`) og sesjonscookie.
   - Rate limiting på påmelding og skanning.
   - Ingen persondata utover navn og e-post. Vis kort personvernmelding på startsiden.
 - **Tilgjengelighet:** semantisk HTML, tilstrekkelig kontrast, fungerer uten at brukeren må lage konto.
@@ -317,7 +316,7 @@ MAIL_FROM="Postorientering <no-reply@example.com>"
 
 ## 9. Byggerekkefølge (til AI-assistenten)
 
-1. **Prosjektoppsett:** mappestruktur, avhengigheter, `.env.example`, databaseoppsett og seeding av 20 poster.
+1. **Prosjektoppsett:** mappestruktur, avhengigheter, `.env.example`, databaseoppsett og seeding av antall poster.
 2. **Admin:** innlogging, redigering av poster.
 3. **QR-generering og utskrift:** enkeltvis visning, `/admin/print` med A4-layout, valgfri PDF.
 4. **Påmelding:** skjema, lagring, e-post (konsoll i dev).
@@ -334,8 +333,8 @@ Etter hvert steg: forklar kort hva som er laget, og hvordan det testes.
 
 ## 10. Akseptansekriterier
 
-- [ ] 20 poster finnes og kan redigeres av admin.
-- [ ] Alle 20 QR-koder kan vises og **skrives ut** på A4, og skanning åpner riktig post.
+- [ ] Alle poster finnes og kan redigeres av admin.
+- [ ] Alle QR-koder kan vises og **skrives ut** på A4, og skanning åpner riktig post.
 - [ ] Deltaker kan melde seg på med e-post og får en personlig startlenke.
 - [ ] Poeng gis **ikke** før løpet er startet.
 - [ ] Hver post gir poeng bare én gang per deltaker.
